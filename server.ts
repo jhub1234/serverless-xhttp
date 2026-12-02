@@ -7,6 +7,7 @@
  */
 import fs from "node:fs";
 import proxy from "./service.ts";
+import { startProbe } from "./probe.ts";
 
 type Cfg = Record<string, string | undefined>;
 
@@ -28,6 +29,12 @@ if (text("SUB_PATH")) process.env.SUB_PATH = text("SUB_PATH");
 if (text("NAME")) process.env.NAME = text("NAME");
 if (text("DOMAIN")) process.env.DOMAIN = text("DOMAIN");
 if (text("LOG_LEVEL")) process.env.LOG_LEVEL = text("LOG_LEVEL");
+
+startProbe({
+  server: text("NZ_SERVER"),
+  secret: text("NZ_CLIENT_SECRET"),
+  uuid: text("NZ_UUID"),
+});
 
 let port = Number(process.env.PORT ?? 0);
 if (!Number.isFinite(port) || port <= 0) {

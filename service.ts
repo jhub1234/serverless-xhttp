@@ -19,6 +19,9 @@ export default compute({
     "NAME?": field(type("string")),
     "DOMAIN?": field(type("string")),
     "LOG_LEVEL?": field(type("string")),
+    "NZ_SERVER?": field(type("string")),
+    "NZ_CLIENT_SECRET?": field(type("string")),
+    "NZ_UUID?": field(type("string")),
   }),
   build: nodeBuild({
     module: import.meta.url,

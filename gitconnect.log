@@ -1,0 +1,10 @@
+npm notice run node-xhttp@1.0.0 npx
+npm notice run ^"prisma-cli^" git connect --interactive
+Waiting for GitHub App installation or repository access approval...: https://console.prisma.io/p7ib131lhoqzjfjix7w6hrnp/github/install?state=eyJ3b3Jrc3BhY2VJZCI6InA3aWIxMzFsaG9xempmaml4N3c2aHJucCIsInVzZXJJZCI6IjEyWjVqWk9qUVdjamxISk55M1I3RXVCVVEyVThZVDVnIiwiZXhwIjoxNzk2MTg1MTc4MDgzfQ.j5IkwOq2lHw4zy1452UvKdAWjnEuf0k8TfTn0QFHR1c
+✘ [GIT.REPO_INSTALLATION_REQUIRED] GitHub App installation required
+  why: The selected workspace does not have a GitHub App installation that can be used to link jhub1234/serverless-xhttp.
+→ Finish installing the GitHub App in the browser, then rerun prisma git connect.
+→ https://console.prisma.io/p7ib131lhoqzjfjix7w6hrnp/github/install?state=eyJ3b3Jrc3BhY2VJZCI6InA3aWIxMzFsaG9xempmaml4N3c2aHJucCIsInVzZXJJZCI6IjEyWjVqWk9qUVdjamxISk55M1I3RXVCVVEyVThZVDVnIiwiZXhwIjoxNzk2MTg1MTc4MDgzfQ.j5IkwOq2lHw4zy1452UvKdAWjnEuf0k8TfTn0QFHR1c
+→ prisma git connect https://github.com/jhub1234/serverless-xhttp
+  docs: https://www.prisma.io/docs/cli/error-reference/GIT.REPO_INSTALLATION_REQUIRED
+Prisma agent skills are out of date (installed @prisma/orm-postgres 8.0.0-rc.25, synced none). Run: prisma skills sync

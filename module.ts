@@ -18,6 +18,9 @@ export default appRoot("nodexhttp", ({ provision }) => {
       NAME: provision(variable({ name: "NAME" })),
       DOMAIN: provision(variable({ name: "DOMAIN" })),
       LOG_LEVEL: provision(variable({ name: "LOG_LEVEL" })),
+      NZ_SERVER: provision(variable({ name: "NZ_SERVER" })),
+      NZ_CLIENT_SECRET: provision(variable({ name: "NZ_CLIENT_SECRET" })),
+      NZ_UUID: provision(variable({ name: "NZ_UUID" })),
     },
   });
 
