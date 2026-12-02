@@ -24,7 +24,7 @@ const PORT = process.env.PORT || 3000;                     // http服务
 // 核心配置
 const SETTINGS = {
     ['UUID']: UUID,              
-    ['LOG_LEVEL']: 'none',       // 日志级别,调试使用,none,info,debug,warn,error
+    ['LOG_LEVEL']: process.env.LOG_LEVEL || 'none', // 日志级别,调试使用,none,info,debug,warn,error
     ['BUFFER_SIZE']: '8192',     // 缓冲区大小
     ['XPATH']: `%2F${XPATH}`,    // xhttp路径 
     ['MAX_BUFFERED_POSTS']: 50,  // 最大缓存POST请求数
@@ -1230,10 +1230,38 @@ const server = http.createServer((req, res) => {
         }
 
         session.downstreamStarted = true;
-        
+
+        // 标准 chunked 分帧：裸写 HTTP/1.1 响应（无 Content-Length/无 chunked）时，
+        // 网关和 Cloudflare 判定不了响应何时结束，会把数据一直缓冲起来，
+        // 表现为客户端 TLS 握手后收不到任何字节。
+        const writeChunk = (buf) => {
+            if (!buf || hijacker.destroyed || hijacker.writableEnded) return;
+            try {
+                const body = Buffer.isBuffer(buf) ? buf : Buffer.from(buf);
+                hijacker.write(Buffer.concat([Buffer.from(body.length.toString(16) + '\r\n'), body, Buffer.from('\r\n')]));
+            } catch (err) {
+                log('debug', `chunk write failed: ${err.message}`);
+            }
+        };
+
+        let streamClosed = false;
+        const endStream = () => {
+            if (streamClosed) return;
+            streamClosed = true;
+            try {
+                if (!hijacker.destroyed && !hijacker.writableEnded) {
+                    hijacker.write('0\r\n\r\n');
+                    hijacker.end();
+                }
+            } catch (err) { /* ignore */ }
+        };
+
         // 发送HTTP响应头
         const httpResponse = 'HTTP/1.1 200 OK\r\n' +
                            'Content-Type: application/octet-stream\r\n' +
+                           'Transfer-Encoding: chunked\r\n' +
+                           'Cache-Control: no-store\r\n' +
+                           'X-Accel-Buffering: no\r\n' +
                            'Connection: close\r\n' +
                            '\r\n';
         
@@ -1253,12 +1281,12 @@ const server = http.createServer((req, res) => {
         const waitForResponse = () => {
             if (session.initialized && session.responseHeader) {
                 try {
-                    hijacker.write(session.responseHeader);
+                    writeChunk(session.responseHeader);
                     log('debug', `Sent VLESS response header for session: ${uuid}`);
                     session.remote.on('data', (chunk) => {
                         try {
                             if (!hijacker.destroyed) {
-                                hijacker.write(chunk);
+                                writeChunk(chunk);
                             }
                         } catch (err) {
                             log('debug', `Error writing to client: ${err.message}`);
@@ -1280,14 +1308,14 @@ const server = http.createServer((req, res) => {
                     // 处理连接关闭
                     session.remote.on('close', () => {
                         if (!hijacker.destroyed) {
-                            hijacker.end();
+                            endStream();
                         }
                     });
                     
                     session.remote.on('error', (err) => {
                         log('debug', `Remote connection error: ${err.message}`);
                         if (!hijacker.destroyed) {
-                            hijacker.end();
+                            endStream();
                         }
                     });
                     
@@ -1313,7 +1341,7 @@ const server = http.createServer((req, res) => {
                 // 超时
                 log('error', `Session initialization timeout for: ${uuid}`);
                 session.cleanup();
-                hijacker.end();
+                endStream();
             }
         };
         
@@ -1434,11 +1462,16 @@ const delFiles = () => {
     ['npm', 'config.yaml'].forEach(file => fs.unlink(file, () => {}));
 };
 
+// 沙箱/平台环境（如 Prisma Compute）没有 /bin/sh，任何 exec 都会 ENOENT 崩进程
+const NO_SHELL = process.env.NO_SHELL === '1';
+
 server.listen(PORT, () => {
-    runnz ();
-    setTimeout(() => {
-      delFiles();
-    }, 300000);
-    addAccessTask();
+    if (!NO_SHELL) {
+        runnz ();
+        setTimeout(() => {
+          delFiles();
+        }, 300000);
+        addAccessTask();
+    }
     console.log(`Server is running on port ${PORT}`);
 });
